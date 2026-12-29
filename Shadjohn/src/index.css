@@ -1,29 +1,49 @@
 
-/* GLOBAL BASE */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-body {
-  font-family: "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
-  color: #0f172a;
-  background: #ffffff;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-a {
-  text-decoration: none;
-  color: inherit;
-}
+  html {
+    scroll-behavior: smooth;
+  }
 
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
+  body {
+    margin: 0;
+    font-family: "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    background: #ffffff;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  html.dark body {
+    color: #f1f5f9;
+    background: #020617;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
 }
 
 /* ICON COLOR BADGES */
@@ -1238,4 +1258,155 @@ textarea {
   .auth-card {
     padding: 25px 18px;
   }
+}
+
+/* Custom Animations & Reduced Motion */
+@keyframes shadjohn-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes shadjohn-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float-slow {
+  animation: shadjohn-float 5.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: shadjohn-float 6.2s ease-in-out 1.2s infinite;
+}
+
+.animate-fade-up {
+  animation: shadjohn-fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-fade-up {
+    animation: none !important;
+  }
+}
+
+/* Dark mode harmony for legacy pages */
+html.dark .dashboard-layout {
+  background: #020617;
+}
+
+html.dark .dashboard-sidebar,
+html.dark .dashboard-header,
+html.dark .content-card,
+html.dark .stat-card,
+html.dark .learning-card,
+html.dark .classroom-card,
+html.dark .classroom-form,
+html.dark .review-card,
+html.dark .history-card,
+html.dark .history-stat-card,
+html.dark .quiz-question-card,
+html.dark .auth-card,
+html.dark .wall-card,
+html.dark .wall-panel,
+html.dark .student-group-card,
+html.dark .unassigned-students,
+html.dark .saved-competition-card,
+html.dark .competition-form-section,
+html.dark .empty-classrooms,
+html.dark .empty-history,
+html.dark .placeholder-card {
+  background: #0f172a;
+  border-color: #1e293b;
+  color: #e2e8f0;
+}
+
+html.dark .dashboard-header h2,
+html.dark .dashboard-section-heading h2,
+html.dark .content-card h2,
+html.dark .content-card h3,
+html.dark .learning-card h3,
+html.dark .classroom-card h2,
+html.dark .classroom-details-header h1,
+html.dark .page-heading,
+html.dark .quiz-header h1,
+html.dark .quiz-question-card h2,
+html.dark .review-card h3,
+html.dark .history-header h1,
+html.dark .history-card-info h3,
+html.dark .stat-card h2,
+html.dark .auth-logo h2,
+html.dark .card-section-title {
+  color: #f8fafc;
+}
+
+html.dark .page-description,
+html.dark .dashboard-header p,
+html.dark .stat-card p,
+html.dark .learning-card p,
+html.dark .classroom-card p,
+html.dark .history-header p,
+html.dark .history-card-info p {
+  color: #94a3b8;
+}
+
+html.dark .classroom-form input,
+html.dark .classroom-form textarea,
+html.dark .classroom-form select,
+html.dark .filter-bar select,
+html.dark .auth-card select,
+html.dark .auth-input,
+html.dark .invite-join-form input {
+  background: #020617;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+html.dark .answer-option {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+html.dark .answer-option:hover {
+  background: #1e3a8a;
+  border-color: #3b82f6;
+}
+
+html.dark .answer-option.selected {
+  background: #1d4ed8;
+  border-color: #60a5fa;
+  color: #ffffff;
+}
+
+html.dark .sidebar-link {
+  color: #cbd5e1;
+}
+
+html.dark .sidebar-link:hover,
+html.dark .sidebar-link.selected {
+  background: #1e293b;
+  color: #60a5fa;
+}
+
+html.dark .secondary-action-btn,
+html.dark .results-btn.secondary {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
 }

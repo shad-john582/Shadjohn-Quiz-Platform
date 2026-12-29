@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-
 import {
   LayoutDashboard,
   BookOpen,
@@ -17,22 +16,26 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/Authcontext";
+import { getPlatformSettings } from "../utils/platformData";
 import type { userRole } from "../types/user";
 
 interface DashboardLayoutProps {
   children: ReactNode;
   title: string;
   role: userRole;
+  subtitle?: string;
 }
 
 const DashboardLayout = ({
   children,
   title,
   role,
+  subtitle,
 }: DashboardLayoutProps) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const brandName = getPlatformSettings().platformName || "Shadjohn";
 
   const handleLogout = () => {
     logout();
@@ -40,30 +43,30 @@ const DashboardLayout = ({
   };
 
   const studentLinks = [
-    { name: "Dashboard", path: "/student-dashboard", icon: <LayoutDashboard size={19} /> },
-    { name: "Take a Quiz", path: "/quiz-selection", icon: <BookOpen size={19} /> },
-    { name: "Classroom Wall", path: "/join-classroom", icon: <Radio size={19} /> },
-    { name: "Classroom History", path: "/classroom-history", icon: <Trophy size={19} /> },
-    { name: "Quiz History", path: "/quiz-history", icon: <FileText size={19} /> },
-    { name: "Materials", path: "/materials", icon: <UploadCloud size={19} /> },
-    { name: "Analytics", path: "/analytics", icon: <BarChart3 size={19} /> },
-    { name: "My Profile", path: "/profile", icon: <UserCheck size={19} /> },
+    { name: "Dashboard", path: "/student-dashboard", icon: <LayoutDashboard size={18} /> },
+    { name: "Take a Quiz", path: "/quiz-selection", icon: <BookOpen size={18} /> },
+    { name: "Classroom Wall", path: "/join-classroom", icon: <Radio size={18} /> },
+    { name: "Classroom History", path: "/classroom-history", icon: <Trophy size={18} /> },
+    { name: "Quiz History", path: "/quiz-history", icon: <FileText size={18} /> },
+    { name: "Materials", path: "/materials", icon: <UploadCloud size={18} /> },
+    { name: "Analytics", path: "/analytics", icon: <BarChart3 size={18} /> },
+    { name: "My Profile", path: "/profile", icon: <UserCheck size={18} /> },
   ];
 
   const teacherLinks = [
-    { name: "Dashboard", path: "/teacher-dashboard", icon: <LayoutDashboard size={19} /> },
-    { name: "Classrooms", path: "/classroom", icon: <Users size={19} /> },
-    { name: "Question Bank", path: "/teacher-questions", icon: <FileText size={19} /> },
-    { name: "Materials", path: "/materials", icon: <UploadCloud size={19} /> },
-    { name: "Monitoring & Reports", path: "/teacher-results", icon: <BarChart3 size={19} /> },
+    { name: "Dashboard", path: "/teacher-dashboard", icon: <LayoutDashboard size={18} /> },
+    { name: "Classrooms", path: "/classroom", icon: <Users size={18} /> },
+    { name: "Question Bank", path: "/teacher-questions", icon: <FileText size={18} /> },
+    { name: "Materials", path: "/materials", icon: <UploadCloud size={18} /> },
+    { name: "Assessments & Reports", path: "/teacher-results", icon: <BarChart3 size={18} /> },
   ];
 
   const adminLinks = [
-    { name: "Admin Portal", path: "/admin-dashboard", icon: <ShieldCheck size={19} /> },
-    { name: "Classrooms", path: "/classroom", icon: <Users size={19} /> },
-    { name: "Question Bank", path: "/teacher-questions", icon: <FileText size={19} /> },
-    { name: "Materials", path: "/materials", icon: <UploadCloud size={19} /> },
-    { name: "Analytics", path: "/analytics", icon: <BarChart3 size={19} /> },
+    { name: "Admin Portal", path: "/admin-dashboard", icon: <ShieldCheck size={18} /> },
+    { name: "Classrooms", path: "/classroom", icon: <Users size={18} /> },
+    { name: "Question Bank", path: "/teacher-questions", icon: <FileText size={18} /> },
+    { name: "Materials", path: "/materials", icon: <UploadCloud size={18} /> },
+    { name: "Analytics", path: "/analytics", icon: <BarChart3 size={18} /> },
   ];
 
   const links =
@@ -77,8 +80,8 @@ const DashboardLayout = ({
     <div className="dashboard-layout">
       <aside className="dashboard-sidebar">
         <Link to="/" className="logo dashboard-logo">
-          <GraduationCap size={32} />
-          QuizPlatform
+          <GraduationCap size={30} />
+          <span>{brandName}</span>
         </Link>
 
         <div className="sidebar-profile">
@@ -88,11 +91,11 @@ const DashboardLayout = ({
 
           <div>
             <strong>{user?.name}</strong>
-            <span>{role}</span>
+            <span className="capitalize">{role}</span>
           </div>
         </div>
 
-        <nav className="sidebar-links">
+        <nav className="sidebar-links" aria-label="Workspace navigation">
           {links.map((link) => (
             <Link
               to={link.path}
@@ -109,8 +112,8 @@ const DashboardLayout = ({
           ))}
         </nav>
 
-        <button className="logout-btn" onClick={handleLogout}>
-          <LogOut size={19} />
+        <button type="button" className="logout-btn" onClick={handleLogout}>
+          <LogOut size={18} />
           Logout
         </button>
       </aside>
@@ -119,7 +122,7 @@ const DashboardLayout = ({
         <header className="dashboard-header">
           <div>
             <h2>{title}</h2>
-            <p>Welcome back, {user?.name}!</p>
+            <p>{subtitle ?? `Welcome back, ${user?.name}!`}</p>
           </div>
 
           <div className="header-avatar">
@@ -127,9 +130,7 @@ const DashboardLayout = ({
           </div>
         </header>
 
-        <section className="dashboard-content">
-          {children}
-        </section>
+        <section className="dashboard-content">{children}</section>
       </main>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Play, Radio, RotateCcw } from "lucide-react";
+import { Play, Radio, RotateCcw, Sparkles } from "lucide-react";
 
 import type {
   Competition,
@@ -14,6 +14,8 @@ import {
   startCompetitionCountdown,
   updateCompetition,
 } from "../utils/competitionStorage";
+import { getQuestionsForQuiz } from "../utils/platformData";
+import { useToast } from "../context/ToastContext";
 
 const createId = () =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -31,6 +33,7 @@ const createEmptyQuestion = (): CompetitionQuestion => ({
 function ClassroomCompetition() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   const classroom =
     getClassrooms().find((item) => item.id === id) ?? null;
@@ -43,19 +46,17 @@ function ClassroomCompetition() {
 
   const [title, setTitle] = useState("");
   const [subject, setSubject] = useState(classroom?.subject ?? "");
-  const [durationMinutes, setDurationMinutes] = useState(20);
+  const [durationMinutes, setDurationMinutes] = useState(15);
 
   const [questions, setQuestions] = useState<CompetitionQuestion[]>([
     createEmptyQuestion(),
   ]);
 
-  const groupA = classroom?.students.filter(
-    (student) => student.group === "A"
-  ) ?? [];
+  const groupA =
+    classroom?.students.filter((student) => student.group === "A") ?? [];
 
-  const groupB = classroom?.students.filter(
-    (student) => student.group === "B"
-  ) ?? [];
+  const groupB =
+    classroom?.students.filter((student) => student.group === "B") ?? [];
 
   const updateQuestion = (questionIndex: number, value: string) => {
     setQuestions((previousQuestions) =>
@@ -107,9 +108,42 @@ function ClassroomCompetition() {
     ]);
   };
 
+  const handleLoadFromBank = () => {
+    const bankSample = getQuestionsForQuiz(
+      subject || classroom?.subject || "Mathematics",
+      "beginner",
+      5,
+      true
+    );
+    if (bankSample.length === 0) {
+      showToast("No matching bank questions", {
+        description: "Try entering questions manually below.",
+        variant: "info",
+      });
+      return;
+    }
+
+    setQuestions(
+      bankSample.map((q) => ({
+        id: createId(),
+        question: q.question,
+        options: [...q.options],
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+      }))
+    );
+    showToast("Loaded sample questions", {
+      description: `Added ${bankSample.length} questions from the ${subject || classroom?.subject} bank.`,
+      variant: "success",
+    });
+  };
+
   const removeQuestion = (questionIndex: number) => {
     if (questions.length === 1) {
-      alert("A competition must have at least one question.");
+      showToast("Minimum one question", {
+        description: "A competition must have at least one question.",
+        variant: "warning",
+      });
       return;
     }
 
@@ -122,12 +156,15 @@ function ClassroomCompetition() {
     event.preventDefault();
 
     if (!classroom) {
-      alert("Classroom not found.");
+      showToast("Classroom not found", { variant: "error" });
       return;
     }
 
     if (groupA.length === 0 || groupB.length === 0) {
-      alert("Both Group A and Group B must have students.");
+      showToast("Both groups need members", {
+        description: "Assign at least one student to Group A and Group B first.",
+        variant: "warning",
+      });
       return;
     }
 
@@ -139,9 +176,11 @@ function ClassroomCompetition() {
     );
 
     if (!questionsAreValid) {
-      alert(
-        "Please complete every question, all four options, and each explanation."
-      );
+      showToast("Incomplete questions", {
+        description:
+          "Please complete every question, all four options, and each explanation.",
+        variant: "warning",
+      });
       return;
     }
 
@@ -177,10 +216,14 @@ function ClassroomCompetition() {
 
     setTitle("");
     setSubject(classroom.subject);
-    setDurationMinutes(20);
+    setDurationMinutes(15);
     setQuestions([createEmptyQuestion()]);
 
-    alert("Competition created! You can now start it on the Classroom Wall.");
+    showToast("Competition created", {
+      description:
+        "You can launch this local/same-browser session on the Classroom Wall.",
+      variant: "success",
+    });
   };
 
   const handleStartAndOpenWall = (competitionId: string) => {
@@ -202,14 +245,21 @@ function ClassroomCompetition() {
       declaredAt: undefined,
     });
     setAllCompetitions(getCompetitions());
+    showToast("Competition reset", {
+      description: "Ready to run again on the Classroom Wall.",
+      variant: "info",
+    });
   };
 
   if (!classroom) {
     return (
       <div className="page-container">
         <h2>Classroom not found.</h2>
-
-        <button onClick={() => navigate("/classroom")}>
+        <button
+          type="button"
+          className="primary-btn"
+          onClick={() => navigate("/classroom")}
+        >
           Back to Classrooms
         </button>
       </div>
@@ -220,6 +270,7 @@ function ClassroomCompetition() {
     <div className="page-container competition-page">
       <div className="competition-top-actions">
         <button
+          type="button"
           className="back-btn"
           onClick={() => navigate(`/classroom/${classroom.id}`)}
         >
@@ -237,10 +288,10 @@ function ClassroomCompetition() {
       </div>
 
       <div className="competition-header">
-        <h1>Classroom Competitions</h1>
-
+        <h1>Classroom Group Competitions (Prototype)</h1>
         <p>
-          {classroom.name} — {classroom.subject}
+          {classroom.name} — {classroom.subject} • Runs as a local single-device
+          / same-browser session between Group A and Group B.
         </p>
       </div>
 
@@ -257,12 +308,22 @@ function ClassroomCompetition() {
       </div>
 
       <section className="competition-form-section">
-        <h2>Create a New Competition</h2>
-
-        <p>
-          Set up a quiz competition using the students already assigned to
-          Group A and Group B.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2>Create a New Competition</h2>
+            <p>
+              Set up an optional competition using students in Group A and Group
+              B.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLoadFromBank}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300"
+          >
+            <Sparkles size={14} /> Pre-fill from Question Bank
+          </button>
+        </div>
 
         <form onSubmit={handleCreateCompetition}>
           <div className="form-group">

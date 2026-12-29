@@ -45,11 +45,11 @@ const Materials = () => {
 
   const [materials, setMaterials] =
     useState<LearningMaterial[]>(getLearningMaterials);
-  const [completedIds, setCompletedIds] = useState<string[]>(
-    getCompletedMaterialIds
+  const [completedIds, setCompletedIds] = useState<string[]>(() =>
+    getCompletedMaterialIds(user?.id)
   );
 
-  // Student personal reading materials + auto-generated quizzes
+  // Student personal reading materials + locally generated practice questions
   const [studentMaterials, setStudentMaterials] = useState<
     StudentUploadedMaterial[]
   >(getStudentMaterials);
@@ -57,6 +57,11 @@ const Materials = () => {
   const [studentSubject, setStudentSubject] = useState<string>(SUBJECTS[0]);
   const [studentContent, setStudentContent] = useState("");
   const [studentFileName, setStudentFileName] = useState("");
+  const [studentFileMeta, setStudentFileMeta] = useState<{
+    name: string;
+    type: string;
+    sizeKb: string;
+  } | null>(null);
   const [studentFormError, setStudentFormError] = useState("");
 
   // Active generated quiz state for student material
@@ -122,7 +127,7 @@ const Materials = () => {
   };
 
   const handleToggleCompleted = (id: string) => {
-    setCompletedIds(toggleMaterialCompleted(id));
+    setCompletedIds(toggleMaterialCompleted(id, user?.id));
   };
 
   const handleStudentFileSelect = async (
@@ -132,6 +137,11 @@ const Materials = () => {
     if (!file) return;
 
     setStudentFileName(file.name);
+    setStudentFileMeta({
+      name: file.name,
+      type: file.type || "text/plain",
+      sizeKb: `${Math.max(0.1, file.size / 1024).toFixed(1)} KB`,
+    });
     if (!studentTitle.trim()) {
       setStudentTitle(file.name.replace(/\.[^/.]+$/, ""));
     }
@@ -147,6 +157,11 @@ const Materials = () => {
     } catch {
       setStudentFormError("Could not read that file. Please paste your reading text below.");
     }
+  };
+
+  const handleClearSelectedFile = () => {
+    setStudentFileName("");
+    setStudentFileMeta(null);
   };
 
   const handleCreateStudentMaterial = (event: FormEvent<HTMLFormElement>) => {
@@ -171,6 +186,7 @@ const Materials = () => {
     setStudentTitle("");
     setStudentContent("");
     setStudentFileName("");
+    setStudentFileMeta(null);
 
     // Start immediately or highlight the newly generated quiz
     setActiveMaterial(created);
@@ -200,21 +216,25 @@ const Materials = () => {
     setStudentMaterials(getStudentMaterials());
 
     // Record in student quiz history so dashboard performance & Quiz History reveal stay in sync
-    saveQuizAttempt({
-      id:
-        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-          ? crypto.randomUUID()
-          : Date.now().toString(),
-      subject: `${activeMaterial.subject} (${activeMaterial.title})`,
-      level: "uploaded-material",
-      score,
-      totalQuestions: total,
-      percentage,
-      passed,
-      date: new Date().toISOString(),
-      questions: activeMaterial.questions,
-      answers: quizAnswers,
-    });
+    saveQuizAttempt(
+      {
+        id:
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : Date.now().toString(),
+        userId: user?.id,
+        subject: `${activeMaterial.subject} (${activeMaterial.title})`,
+        level: "uploaded-material",
+        score,
+        totalQuestions: total,
+        percentage,
+        passed,
+        date: new Date().toISOString(),
+        questions: activeMaterial.questions,
+        answers: quizAnswers,
+      },
+      user?.id
+    );
 
     setMaterialQuizResult({
       materialTitle: activeMaterial.title,
@@ -363,9 +383,10 @@ const Materials = () => {
               <UploadCloud size={22} /> Upload My Reading Material & Generate Quiz
             </h2>
             <p className="page-description" style={{ marginBottom: "18px" }}>
-              Upload a <code>.txt</code> / <code>.md</code> reading file or paste
-              your notes below. Questions will be generated from your reading
-              material so you can test yourself and view your performance.
+              Select a local <code>.txt</code> / <code>.md</code> file or paste
+              your notes below. In this prototype, text is processed locally in
+              your browser (not uploaded to a server or AI service) to create
+              fill-in-the-blank practice questions stored in local storage.
             </p>
 
             <form
@@ -400,16 +421,26 @@ const Materials = () => {
                 </div>
               </div>
 
-              <label>Upload Text / Markdown Reading File (optional)</label>
+              <label>Select Local Text / Markdown File (optional)</label>
               <input
                 type="file"
                 accept=".txt,.md,.csv"
                 onChange={handleStudentFileSelect}
               />
-              {studentFileName && (
-                <span style={{ fontSize: "0.85rem", color: "#2563eb" }}>
-                  Loaded file: {studentFileName}
-                </span>
+              {studentFileMeta && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+                  <span>
+                    Selected in browser: <strong>{studentFileMeta.name}</strong>{" "}
+                    ({studentFileMeta.type}, {studentFileMeta.sizeKb})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearSelectedFile}
+                    className="font-bold text-red-600 hover:underline dark:text-red-400"
+                  >
+                    Remove file
+                  </button>
+                </div>
               )}
 
               <label>Reading Material Content</label>
